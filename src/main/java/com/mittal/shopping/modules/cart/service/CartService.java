@@ -37,6 +37,7 @@ public class CartService {
         // Find User
         User user = userRepository.findByEmail(email)
                 .orElseThrow(
+
                         () -> new ResourceNotFoundException("User not found")
                 );
 

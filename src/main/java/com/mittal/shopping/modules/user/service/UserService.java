@@ -33,25 +33,37 @@ public class UserService {
 
         String email = request.getEmail();
 
+        log.debug("login attempt for the email: {}", request.getEmail());
+
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("User Not Found, Email: " + email));
+                .orElseThrow(() -> {
+                    log.warn("Authentication failed: account not found");
+                    return new UnauthorizedException("Invalid credentials");
+                });
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
 
+            log.warn("Authentication failed: invalid credentials");
+
             throw new UnauthorizedException("Invalid credentials");
         }
+
+        log.info("User authenticated successfully. userId={}", user.getId());
 
         return jwtUtil.generateToken(user.getEmail());
     }
 
     public UserResponse registerUser(UserRegisterRequest request) {
 
+        log.info("Registration attempt for the email: {}", request.getEmail());
+
         User user = new User();
 
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            log.warn("Registration failed, user already exist: {}", request.getEmail());
+
             throw new BusinessException("Email already exists");
         }
 
@@ -63,7 +75,7 @@ public class UserService {
 
         userRepository.save(user);
 
-        log.info("User registered successfully");
+        log.info("User registered successfully. userId={}", user.getId());
 
         return mapToResponse(user);
 
