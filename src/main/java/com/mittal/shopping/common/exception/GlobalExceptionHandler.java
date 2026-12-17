@@ -1,5 +1,6 @@
 package com.mittal.shopping.common.exception;
 
+import com.mittal.shopping.common.response.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -128,6 +129,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(error);
+
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(new ApiResponse<>(false, ex.getMessage(), null));
 
     }
 

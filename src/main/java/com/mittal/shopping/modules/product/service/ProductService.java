@@ -6,15 +6,18 @@ import com.mittal.shopping.modules.product.dto.ProductResponse;
 import com.mittal.shopping.modules.product.dto.ProductUpdateRequest;
 import com.mittal.shopping.modules.product.entity.Product;
 import com.mittal.shopping.modules.product.repository.ProductRepository;
+import com.mittal.shopping.modules.product.service.FileStorageService;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -22,8 +25,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProductService {
 
-    @Autowired
     private final ProductRepository productRepository;
+    private final FileStorageService fileStorageService;
 
     private ProductResponse mapToResponse(Product product) {
 
@@ -34,7 +37,6 @@ public class ProductService {
                 .price(product.getPrice())
                 .stockQuantity(product.getStockQuantity())
                 .category(product.getCategory())
-                .imageUrl(product.getImageUrl())
                 .active(product.getActive())
                 .createdAt(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())
@@ -52,7 +54,6 @@ public class ProductService {
                 .price(request.getPrice())
                 .stockQuantity(request.getStockQuantity())
                 .category(request.getCategory())
-                .imageUrl(request.getImageUrl())
                 .active(true)
                 .build();
 
@@ -112,7 +113,6 @@ public class ProductService {
         product.setPrice(request.getPrice());
         product.setStockQuantity(request.getStockQuantity());
         product.setCategory(request.getCategory());
-        product.setImageUrl(request.getImageUrl());
 
         Product updatedProduct = productRepository.save(product);
 
@@ -154,6 +154,28 @@ public class ProductService {
         return products.stream()
                 .map(this::mapToResponse)
                 .toList();
+    }
+
+    public String uploadProductImage(Long productId, MultipartFile file) {
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(
+                                "Product not found, ID: " + productId
+                        )
+                );
+        try {
+            String imageUrl = fileStorageService.storeFile(file);
+
+            product.setImageUrl(imageUrl);
+            productRepository.save(product);
+
+            return imageUrl;
+        }
+        catch (IOException ex) {
+            throw new RuntimeException("Failed to upload product image " + ex);
+        }
+
     }
 
 }

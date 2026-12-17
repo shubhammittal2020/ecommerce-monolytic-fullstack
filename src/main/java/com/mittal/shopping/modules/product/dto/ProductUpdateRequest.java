@@ -23,6 +23,4 @@ public class ProductUpdateRequest {
 
     private String category;
 
-    private String imageUrl;
-
 }

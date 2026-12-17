@@ -9,9 +9,11 @@ import com.mittal.shopping.modules.product.service.ProductService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -104,6 +106,21 @@ public class ProductController {
         List<ProductResponse> result = productService.filterByPrice(min, max);
 
         return ResponseEntity.ok(result);
+    }
+
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<String>> uploadProductImage(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+
+        String imageUrl = productService.uploadProductImage(id, file);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Product image uploaded successfully",
+                        imageUrl
+                )
+        );
     }
 
 }

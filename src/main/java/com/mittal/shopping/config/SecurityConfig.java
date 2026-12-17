@@ -42,7 +42,8 @@ public class SecurityConfig {
                                 "/api/cart/**",
                                 "/api/products/**",
                                 "/api/orders/**",
-                                "/api/payments/**"
+                                "/api/payments/**",
+                                "/uploads/**"
                         ).permitAll()
 
                         // Swagger APIs

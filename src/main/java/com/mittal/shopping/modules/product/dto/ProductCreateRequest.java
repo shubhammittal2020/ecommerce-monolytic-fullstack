@@ -1,6 +1,5 @@
 package com.mittal.shopping.modules.product.dto;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -28,7 +27,5 @@ public class ProductCreateRequest {
 
     @NotBlank
     private String category;
-
-    private String imageUrl;
 
 }

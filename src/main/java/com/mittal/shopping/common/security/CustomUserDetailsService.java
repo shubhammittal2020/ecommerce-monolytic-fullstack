@@ -23,6 +23,10 @@ public class CustomUserDetailsService implements UserDetailsService {
                         () -> new RuntimeException("No user found")
                 );
 
+        System.out.println("User email: " + user.getEmail());
+        System.out.println("User role: " + user.getRole());
+        System.out.println("Granted authority: ROLE_" + user.getRole().name());
+
         return org.springframework.security.core.userdetails.User
                 .builder()
                 .username(user.getEmail())
