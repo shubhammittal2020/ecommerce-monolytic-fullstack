@@ -1,5 +1,6 @@
 package com.mittal.shopping.modules.user.service;
 
+import com.mittal.shopping.common.email.EmailService;
 import com.mittal.shopping.common.exception.BusinessException;
 import com.mittal.shopping.common.exception.ResourceNotFoundException;
 import com.mittal.shopping.common.exception.UnauthorizedException;
@@ -26,6 +27,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final EmailService emailService;
 
     private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
@@ -59,29 +61,48 @@ public class UserService {
 
         log.info("Registration attempt for the email: {}", request.getEmail());
 
-        User user = new User();
-
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            log.warn("Registration failed, user already exist: {}", request.getEmail());
-
+        if(userRepository.findByEmail(request.getEmail()).isPresent()) {
+            log.warn("Registration failed, user already exists: {}", request.getEmail());
             throw new BusinessException("Email already exists");
         }
 
-        // Save user to the database
+        User user = new User();
+
         user.setName(request.getName());
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setRole(Role.USER);
 
+        // Save user to the database
         userRepository.save(user);
 
         log.info("User registered successfully. userId={}", user.getId());
+
+        // Sent welcome email
+        try {
+            emailService.sendEmail(
+                    user.getEmail(),
+                    "Welcome to shopping app",
+                    "Hello " + user.getName() + ",\n\n" +
+                            "Welcome to shopping app!\n" +
+                            "Your account has been successfully created.\n\n" +
+                            "Happy shopping!\n" +
+                            "Shopping team app"
+            );
+
+            log.info("Welcome email sent successfully, userid={}", user.getId());
+        }
+        catch (Exception ex) {
+            log.error("Failed to send welcome email: userid={}", user.getId(), ex);
+        }
 
         return mapToResponse(user);
 
     }
 
     public UserResponse getUserByEmail(String email) {
+
+        log.info("Adding item to cart for email: {}", email);
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(

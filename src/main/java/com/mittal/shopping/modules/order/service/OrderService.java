@@ -1,5 +1,6 @@
 package com.mittal.shopping.modules.order.service;
 
+import com.mittal.shopping.common.email.EmailService;
 import com.mittal.shopping.common.exception.BusinessException;
 import com.mittal.shopping.common.exception.ResourceNotFoundException;
 import com.mittal.shopping.modules.cart.entity.Cart;
@@ -15,7 +16,9 @@ import com.mittal.shopping.modules.user.entity.User;
 import com.mittal.shopping.modules.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
-import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -27,10 +30,12 @@ import java.util.List;
 public class OrderService {
 
     private final UserRepository userRepository;
-
     private final CartRepository cartRepository;
-
     private final OrderRepository orderRepository;
+
+    private final EmailService emailService;
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     @Transactional
     public OrderResponse createOrder(String email) {
@@ -79,6 +84,8 @@ public class OrderService {
         cart.getCartItems().clear();
         cartRepository.save(cart);
 
+        sendOrderConfirmationEmail(savedOrder);
+
         return mapToResponse(savedOrder);
 
     }
@@ -96,7 +103,7 @@ public class OrderService {
 
     }
 
-    private OrderResponse mapToResponse(@NotNull Order order) {
+    private OrderResponse mapToResponse(Order order) {
 
         List<OrderItemResponse> orderItemResponses = new ArrayList<>();
         for (OrderItem orderItem : order.getOrderItems()) {
@@ -112,7 +119,7 @@ public class OrderService {
 
     }
 
-    private OrderItemResponse mapToResponse(@NotNull OrderItem orderItem) {
+    private OrderItemResponse mapToResponse(OrderItem orderItem) {
 
         return OrderItemResponse.builder()
                 .productId(orderItem.getProduct().getId())
@@ -123,5 +130,71 @@ public class OrderService {
                 .build();
 
     }
+
+
+    private void sendOrderConfirmationEmail(Order order) {
+
+        StringBuilder emailBody = new StringBuilder();
+
+        emailBody.append("Hello ")
+                .append(order.getUser().getName())
+                .append(",\n\n");
+
+        emailBody.append("Thank you for shopping with us!\n");
+        emailBody.append("Your order has been successfully placed.\n\n");
+
+        emailBody.append("Order ID: ")
+                .append(order.getId())
+                .append("\n");
+
+        emailBody.append("Order Status: ")
+                .append(order.getStatus())
+                .append("\n\n");
+
+        emailBody.append("Order Details:\n");
+
+        for (OrderItem item : order.getOrderItems()) {
+
+            BigDecimal subtotal = item.getPrice()
+                    .multiply(BigDecimal.valueOf(item.getQuantity()));
+
+            emailBody.append("\nProduct: ")
+                    .append(item.getProduct().getTitle());
+
+            emailBody.append("\nQuantity: ")
+                    .append(item.getQuantity());
+
+            emailBody.append("\nPrice: Rs. ")
+                    .append(item.getPrice());
+
+            emailBody.append("\nSubtotal: Rs. ")
+                    .append(subtotal)
+                    .append("\n");
+        }
+
+        emailBody.append("\nTotal Amount: Rs. ")
+                .append(order.getTotalAmount());
+
+        emailBody.append("\n\nThank you for choosing Shopping App!");
+        emailBody.append("\nShopping App Team");
+
+        try {
+
+            emailService.sendEmail(
+                    order.getUser().getEmail(),
+                    "Order Confirmation - Order #" + order.getId(),
+                    emailBody.toString()
+            );
+
+            log.info("Order confirmation email sent. orderId={}",
+                    order.getId());
+
+        } catch (MailException ex) {
+
+            log.error("Failed to send order confirmation email. orderId={}",
+                    order.getId(), ex);
+        }
+    }
+
 
 }

@@ -1,6 +1,7 @@
 package com.mittal.shopping.config;
 
 import com.mittal.shopping.common.security.JwtAuthFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,10 +40,7 @@ public class SecurityConfig {
                                 "/health",
                                 "/api/test",
                                 "/api/auth/**",
-                                "/api/cart/**",
                                 "/api/products/**",
-                                "/api/orders/**",
-                                "/api/payments/**",
                                 "/uploads/**"
                         ).permitAll()
 
@@ -55,6 +53,9 @@ public class SecurityConfig {
 
                         // User APIs
                         .requestMatchers(
+                                "/api/cart/**",
+                                "/api/orders/**",
+                                "/api/payments/**",
                                 "/api/user/**"
                         )
                         .authenticated()
@@ -72,8 +73,11 @@ public class SecurityConfig {
                 // In SecurityConfig bean:
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) -> {
-                            response.setStatus(401);
-                            response.getWriter().write("Unauthorized: " + authException.getMessage());
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write(
+                                    "{\"message\":\"Unauthorized: Authentication required\",\"status\":401}"
+                            );
                         })
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                             response.setStatus(403);
