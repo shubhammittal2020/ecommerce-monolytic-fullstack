@@ -4,10 +4,12 @@ server:
 spring:
   application:
     name: shopping
+
   datasource:
-    url: jdbc:mysql://localhost:3306/shopping
-    username: root
-    password: admin
+    url: ${DB_URL:jdbc:mysql://localhost:3306/shopping}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:admin}
+
   servlet:
     multipart:
       max-file-size: 5MB
@@ -17,6 +19,7 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+    open-in-view: false
 
 
   jackson:
@@ -37,8 +40,8 @@ spring:
 
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
       timeout: 2000ms
 
   devtools:
@@ -51,7 +54,7 @@ logging:
 
 app:
   upload:
-    dir: D:/Projects/SpringBoot/shopping-uploads
+    dir: ${UPLOAD_DIR:D:/Projects/SpringBoot/shopping-uploads}
 
 
 
