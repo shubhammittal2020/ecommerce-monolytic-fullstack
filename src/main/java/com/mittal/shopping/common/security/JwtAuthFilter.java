@@ -41,21 +41,17 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
 
-            //System.out.println("Token: " + token);
+            //log.debug("Token: " + token);
 
             if(jwtUtil.validateToken(token)) {
                 email = jwtUtil.extractEmail(token);
             }
         }
 
-        log.debug("User authenticated successfully: {}", email);
-
         // Set Authentication
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
 
             UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
-
-            log.debug("Authorities: {}", userDetails.getAuthorities());
 
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                         userDetails,
@@ -68,6 +64,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             );
 
             SecurityContextHolder.getContext().setAuthentication(authToken);
+
+            log.debug("User authenticated successfully: {}", email);
+            log.debug("Authorities: {}", userDetails.getAuthorities());
 
             System.out.println(
                     "SecurityContextHolder: " + SecurityContextHolder.getContext().getAuthentication()

@@ -6,10 +6,11 @@ import com.mittal.shopping.modules.product.dto.ProductResponse;
 import com.mittal.shopping.modules.product.dto.ProductUpdateRequest;
 import com.mittal.shopping.modules.product.entity.Product;
 import com.mittal.shopping.modules.product.repository.ProductRepository;
-import com.mittal.shopping.modules.product.service.FileStorageService;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -63,6 +64,7 @@ public class ProductService {
 
     }
 
+    @Cacheable(cacheNames = "products", key = "#productId")
     public ProductResponse getProductById(Long productId) {
 
         Product product = productRepository.findById(productId)
@@ -101,6 +103,7 @@ public class ProductService {
 
     }
 
+    @CacheEvict(cacheNames = "products", key = "#id")
     public ProductResponse updateProduct(Long id, ProductUpdateRequest request) {
 
         Product product = productRepository.findById(id)
@@ -119,6 +122,7 @@ public class ProductService {
         return mapToResponse(updatedProduct);
     }
 
+    @CacheEvict(cacheNames = "products", key = "#productId")
     public String deleteProduct(Long productId) {
 
         Product product = productRepository.findById(productId)
@@ -156,6 +160,7 @@ public class ProductService {
                 .toList();
     }
 
+    @CacheEvict(cacheNames = "products", key = "#productId")
     public String uploadProductImage(Long productId, MultipartFile file) {
 
         Product product = productRepository.findById(productId)
